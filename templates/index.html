@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marks Predictor</title>
+<style>
+  :root { --paper:#f4f7fb; --ink:#17233d; --rule:#c5d3ea; --red:#c62839; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 Verdana, sans-serif; }
+  main { max-width:520px; margin:auto; padding:32px 20px 32px 40px; border-left:2px solid var(--red); }
+  h1 { font-family:Georgia, serif; margin:0 0 8px; }
+  label { display:block; margin-top:18px; border-bottom:1px solid var(--rule); padding-bottom:8px; }
+  input { display:block; width:100%; box-sizing:border-box; font:inherit; padding:8px; border:1px solid var(--rule); }
+  button { margin-top:24px; font:inherit; padding:10px 20px; background:var(--ink); color:#fff; border:0; cursor:pointer; }
+  #result { font:bold 48px Georgia, serif; color:var(--red); min-height:1.6em; }
+  #result.error { font:17px Verdana, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Marks Predictor</h1>
+  <p>Enter a student’s habits to estimate the final exam mark.</p>
+  <form id="form">
+    <label>Study hours per day (0–10)<input name="study_hours" type="number" min="0" max="10" step="0.1" value="4" required></label>
+    <label>Attendance % (40–100)<input name="attendance" type="number" min="40" max="100" step="any" value="75" required></label>
+    <label>Previous marks (30–100)<input name="previous_marks" type="number" min="30" max="100" step="any" value="65" required></label>
+    <label>Sleep hours (4–9)<input name="sleep_hours" type="number" min="4" max="9" step="0.1" value="7" required></label>
+    <button>Predict mark</button>
+  </form>
+  <p id="result" aria-live="polite"></p>
+  <p>Model: {{ metrics.model }}. Average test error: {{ "%.1f"|format(metrics.mae) }} marks. R²: {{ "%.2f"|format(metrics.r2) }}. Trained on made-up practice data.</p>
+</main>
+<script>
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const out = document.getElementById("result");
+  out.className = "";
+  out.textContent = "…";
+  try {
+    const res = await fetch("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    out.textContent = data.prediction + " / 100";
+  } catch (err) {
+    out.className = "error";
+    out.textContent = "Prediction failed: " + err.message;
+  }
+});
+</script>
+</body>
+</html>
